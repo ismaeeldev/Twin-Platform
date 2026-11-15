@@ -22,6 +22,24 @@ const ACCOUNTS: SeedAccount[] = [
     subscriptionStatus: "NONE",
     currentPeriodEnd: null,
   },
+  // Individual plan — unlimited tasks, 30-day history, NO Eval Dashboard.
+  {
+    email: "individual@twin-platform.co",
+    password: "TwinIndividual#2026",
+    name: "Individual Tester",
+    plan: "INDIVIDUAL",
+    subscriptionStatus: "ACTIVE",
+    currentPeriodEnd: new Date("2099-12-31T00:00:00.000Z"),
+  },
+  // Professional plan — unlimited tasks, full history, Eval Dashboard.
+  {
+    email: "professional@twin-platform.co",
+    password: "TwinProfessional#2026",
+    name: "Professional Tester",
+    plan: "PROFESSIONAL",
+    subscriptionStatus: "ACTIVE",
+    currentPeriodEnd: new Date("2099-12-31T00:00:00.000Z"),
+  },
   // Client testing account — every premium feature unlocked. ENTERPRISE +
   // ACTIVE is the top tier: isPaidPlan() => true (unlimited tasks, no demo
   // cap), hasEvalAccess() => true (Eval Dashboard) and unlimited history
