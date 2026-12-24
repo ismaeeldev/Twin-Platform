@@ -3,7 +3,7 @@ import { UserRound, KeyRound, ShieldCheck, Smartphone, CreditCard } from "lucide
 
 import { requireUser } from "@/lib/auth"
 import { GUARDRAIL_POLICY } from "@/lib/ai/guardrails"
-import { isPaidPlan } from "@/lib/billing/plan"
+import { isPaidPlan, PLAN_LABELS } from "@/lib/billing/plan"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { ProfileForm } from "@/app/(app)/settings/ProfileForm"
 import { PasswordForm } from "@/app/(app)/settings/PasswordForm"
@@ -55,7 +55,7 @@ export default async function SettingsPage() {
           <div className="flex flex-col">
             <h3 className="text-h3 text-text-primary">Plan</h3>
             <span className="text-micro text-text-tertiary">
-              {isPaidPlan(user) ? `Current plan: ${user.plan}` : "Demo — limited to a few free tasks"}
+              {isPaidPlan(user) ? `Current plan: ${PLAN_LABELS[user.plan]}` : "Demo — limited to a few free tasks"}
             </span>
           </div>
         </div>

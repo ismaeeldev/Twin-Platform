@@ -21,8 +21,8 @@ import { cn } from "@/lib/utils"
  * records via lib/metrics.ts (Step 5.2's shared module) — no second,
  * slightly-different calculation lives here.
  *
- * MonetizationPlan.md Step 6 — gated to Professional/Enterprise only
- * (Individual and Demo do not get Eval Dashboard access). The gate check
+ * MonetizationPlan.md Step 6 — gated to Professional/Business only
+ * (Starter and Demo do not get Eval Dashboard access). The gate check
  * runs BEFORE the metrics queries below, not after — no reason to compute
  * or expose any of this user's decision data to a plan that isn't entitled
  * to see it, even momentarily.
@@ -45,7 +45,7 @@ export default async function EvalPage() {
         <EmptyState
           icon={BarChart3}
           heading="Upgrade to unlock Eval Dashboard"
-          description="Approval rate, edit rate, and quality trends are available on the Professional and Enterprise plans."
+          description="Approval rate, edit rate, and quality trends are available on the Professional and Business plans."
           cta={{ label: "View plans", href: "/pricing" }}
         />
       </div>

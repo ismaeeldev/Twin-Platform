@@ -1,5 +1,6 @@
 import type { Plan } from "@prisma/client"
 
+import { PLAN_LABELS } from "@/lib/billing/plan"
 import { cn } from "@/lib/utils"
 
 /**
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils"
 const PLAN_CONFIG: Record<Plan, { label: string; textClass: string; bgClass: string; dotClass: string }> = {
   DEMO: { label: "Demo", textClass: "text-text-tertiary", bgClass: "bg-bg-surface-3", dotClass: "bg-text-tertiary" },
   INDIVIDUAL: {
-    label: "Individual",
+    label: PLAN_LABELS.INDIVIDUAL,
     textClass: "text-accent-primary",
     bgClass: "bg-accent-soft-bg",
     dotClass: "bg-accent-primary",
@@ -26,7 +27,7 @@ const PLAN_CONFIG: Record<Plan, { label: string; textClass: string; bgClass: str
     dotClass: "bg-accent-primary",
   },
   ENTERPRISE: {
-    label: "Enterprise",
+    label: PLAN_LABELS.ENTERPRISE,
     textClass: "text-status-approved",
     bgClass: "bg-status-approved-bg",
     dotClass: "bg-status-approved",

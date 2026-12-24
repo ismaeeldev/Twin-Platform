@@ -3,23 +3,15 @@
 import { useState } from "react"
 import { Check } from "lucide-react"
 
-import { buttonVariants } from "@/components/ui/button-variants"
 import { cn } from "@/lib/utils"
 import { UpgradeButton } from "@/app/(marketing)/pricing/UpgradeButton"
 import type { BillingInterval } from "@/lib/stripe"
 
 /**
- * MonetizationPlan.md Step 4 (updated for confirmed pricing, 2026-09-27) —
- * a client component so the monthly/yearly toggle can live in one place and
- * drive both self-serve cards' displayed price AND the interval passed to
- * checkout, without prop-drilling toggle state back up into the Server
- * Component page. Enterprise never reads this toggle — its card has no
- * price at all (see PricingPage).
- *
- * Confirmed with the client: the yearly price is exactly 12x the monthly
- * price (Individual $100/mo = $1,200/yr, Professional $2,500/mo =
- * $30,000/yr) — there is no discount to advertise, so this component
- * deliberately never renders "save X%" copy near the toggle.
+ * Client-confirmed pricing (EUR): Starter €19/mo, Professional €49/mo,
+ * Business €99/mo — three self-serve plans. Yearly is exactly 12x monthly
+ * (€228 / €588 / €1,188), so no "save X%" copy near the toggle. Internal
+ * plan ids: INDIVIDUAL = Starter, ENTERPRISE = Business.
  */
 function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; currentPlan?: string }) {
   const [interval, setInterval] = useState<BillingInterval>("monthly")
@@ -63,13 +55,14 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
 
       <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-3">
         <PricingCard
-          name="Individual"
+          name="Starter"
           description="For a single reviewer getting started with AI-assisted drafting."
-          price={interval === "monthly" ? "$100" : "$1,200"}
+          price={interval === "monthly" ? "€19" : "€228"}
           period={interval === "monthly" ? "/month" : "/year"}
           features={[
             "Unlimited task creation",
             "Full decision audit trail",
+            "30-day activity history",
             "Approval rate & edit rate tracking",
           ]}
         >
@@ -88,9 +81,14 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
         <PricingCard
           name="Professional"
           description="For teams that need deeper history and reporting."
-          price={interval === "monthly" ? "$2,500" : "$30,000"}
+          price={interval === "monthly" ? "€49" : "€588"}
           period={interval === "monthly" ? "/month" : "/year"}
-          features={["Everything in Individual", "Extended history retention", "Priority support"]}
+          features={[
+            "Everything in Starter",
+            "Full, unlimited history",
+            "Eval Dashboard & CSV export",
+            "Priority support",
+          ]}
           highlighted
         >
           {currentPlan === "PROFESSIONAL" ? (
@@ -101,24 +99,35 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
         </PricingCard>
 
         <PricingCard
-          name="Enterprise"
-          description="Custom guardrails, dedicated support, and volume pricing for large teams."
-          price="Contact Us"
-          features={["Everything in Professional", "Custom guardrail policies", "Dedicated onboarding"]}
+          name="Business"
+          description="For growing organisations that want the full product and hands-on onboarding."
+          price={interval === "monthly" ? "€99" : "€1,188"}
+          period={interval === "monthly" ? "/month" : "/year"}
+          features={["Everything in Professional", "Dedicated onboarding", "Direct line to our team"]}
         >
-          {/* Enterprise is confirmed "Contact Us" only, via email — no
-              Stripe price, no toggle, no Checkout button. This link works
-              for a logged-out visitor too — a prospect this early in
-              evaluating the product should never be forced to create an
-              account before they can even start a sales conversation. */}
-          <a
-            href="mailto:support@twin-platform.co?subject=Enterprise%20Plan%20Inquiry"
-            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
-          >
-            Contact Us
-          </a>
+          {currentPlan === "ENTERPRISE" ? (
+            <CurrentPlanBadge />
+          ) : (
+            <UpgradeButton
+              plan="ENTERPRISE"
+              billingInterval={interval}
+              isLoggedIn={isLoggedIn}
+              variant="secondary"
+            />
+          )}
         </PricingCard>
       </div>
+
+      <p className="text-meta text-text-tertiary">
+        Need something custom?{" "}
+        <a
+          href="mailto:support@twin-platform.co?subject=Custom%20Plan%20Inquiry"
+          className="text-accent-primary hover:underline"
+        >
+          Contact us
+        </a>
+        .
+      </p>
     </div>
   )
 }

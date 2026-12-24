@@ -33,7 +33,7 @@ export async function GET(request: Request) {
 
   if (!hasEvalAccess(user)) {
     return NextResponse.json(
-      { error: "Exporting the decision log requires the Professional or Enterprise plan." },
+      { error: "Exporting the decision log requires the Professional or Business plan." },
       { status: 403 }
     )
   }

@@ -141,8 +141,8 @@ export default async function ObservationPage({
       {retentionApplied && (
         <div className="flex items-center justify-between gap-3 rounded-md bg-status-pending-bg px-4 py-3 text-meta text-status-pending">
           <span>
-            {user.plan === "DEMO" ? "The Demo plan" : "The Individual plan"} only shows the last {retentionDays}{" "}
-            days of activity. Upgrade to Professional or Enterprise for full, unlimited history.
+            {user.plan === "DEMO" ? "The Demo plan" : "The Starter plan"} only shows the last {retentionDays}{" "}
+            days of activity. Upgrade to Professional or Business for full, unlimited history.
           </span>
           <a href="/pricing" className="shrink-0 font-medium underline underline-offset-2">
             Upgrade

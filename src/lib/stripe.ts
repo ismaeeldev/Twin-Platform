@@ -26,12 +26,11 @@ if (process.env.NODE_ENV !== "production") {
 /**
  * Maps this app's internal plan+interval identifiers to the Stripe Price
  * IDs configured in .env.local (see StripeSetupGuide.md Section 3).
- * Confirmed pricing (2026-09-27): Individual $100/mo or $1,200/yr,
- * Professional $2,500/mo or $30,000/yr — the yearly price is exactly 12x
- * monthly, not a discounted rate, so there's no "percent off" to compute
- * anywhere in this app, only two flat Price IDs per plan. Enterprise is
- * deliberately NOT included — confirmed with the client as "Contact Us"
- * (email) only, with no self-serve Stripe price, ever.
+ * Client-confirmed pricing (Dec 2026, EUR): Starter €19/mo, Professional
+ * €49/mo, Business €99/mo. Yearly is exactly 12x monthly (no discount), so
+ * there is no "percent off" anywhere — just two flat Price IDs per plan.
+ * Internal enum names are unchanged: INDIVIDUAL = "Starter",
+ * ENTERPRISE = "Business" (see PLAN_LABELS in lib/billing/plan.ts).
  */
 export const PLAN_PRICE_IDS = {
   INDIVIDUAL: {
@@ -41,6 +40,10 @@ export const PLAN_PRICE_IDS = {
   PROFESSIONAL: {
     monthly: process.env.STRIPE_PRICE_PROFESSIONAL_MONTHLY,
     yearly: process.env.STRIPE_PRICE_PROFESSIONAL_YEARLY,
+  },
+  ENTERPRISE: {
+    monthly: process.env.STRIPE_PRICE_ENTERPRISE_MONTHLY,
+    yearly: process.env.STRIPE_PRICE_ENTERPRISE_YEARLY,
   },
 } as const
 

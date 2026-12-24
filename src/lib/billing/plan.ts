@@ -23,6 +23,20 @@ import type { User } from "@prisma/client"
 const DEMO_TASK_LIMIT = 3
 
 /**
+ * Customer-facing plan names. The database enum values (INDIVIDUAL,
+ * PROFESSIONAL, ENTERPRISE) are internal and deliberately unchanged —
+ * renaming a Postgres enum value risks existing rows — so EVERY place that
+ * shows a plan name to a person must go through this map. INDIVIDUAL is
+ * sold as "Starter" (€19/mo), ENTERPRISE as "Business" (€99/mo).
+ */
+export const PLAN_LABELS = {
+  DEMO: "Demo",
+  INDIVIDUAL: "Starter",
+  PROFESSIONAL: "Professional",
+  ENTERPRISE: "Business",
+} as const
+
+/**
  * A `PAST_DUE` subscription (a failed renewal charge, see the
  * invoice.payment_failed webhook handler in Step 3) is deliberately still
  * treated as paid here — a short grace period rather than an instant

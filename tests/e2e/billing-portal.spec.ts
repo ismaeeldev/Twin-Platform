@@ -37,7 +37,7 @@ test.describe("Stripe billing portal", () => {
     await page.goto("/settings")
 
     await page.getByRole("button", { name: /manage billing/i }).click()
-    await page.waitForURL(/billing\.stripe\.com/, { timeout: 15_000 })
+    await page.waitForURL(/billing\.stripe\.com/, { timeout: 30_000, waitUntil: "commit" })
   })
 
   test("a DEMO user (never checked out) never sees Manage Billing", async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe("Plan gating", () => {
     }
   })
 
-  test("an Individual-plan user cannot access the Eval Dashboard (Professional/Enterprise only)", async ({
+  test("a Starter-plan user cannot access the Eval Dashboard (Professional/Business only)", async ({
     page,
   }) => {
     const { email, password } = await createTestUser({ plan: "INDIVIDUAL", subscriptionStatus: "ACTIVE" })

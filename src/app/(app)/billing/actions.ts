@@ -7,7 +7,7 @@ import { isPaidPlan } from "@/lib/billing/plan"
 import { stripe, PLAN_PRICE_IDS, type SelfServePlan, type BillingInterval } from "@/lib/stripe"
 
 const createCheckoutSessionSchema = z.object({
-  plan: z.enum(["INDIVIDUAL", "PROFESSIONAL"], {
+  plan: z.enum(["INDIVIDUAL", "PROFESSIONAL", "ENTERPRISE"], {
     message: "Select a valid plan.",
   }),
   billingInterval: z.enum(["monthly", "yearly"], {
@@ -67,6 +67,11 @@ export async function createCheckoutSession(input: unknown): Promise<CreateCheck
       metadata: { userId: user.id, plan, billingInterval },
       success_url: `${origin}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/pricing`,
+      // Prices are defined in EUR (€19 / €49 / €99). Stripe's "Adaptive
+      // Pricing" would otherwise show visitors from other countries a
+      // converted local-currency price (e.g. PKR) with a conversion fee —
+      // the client wants customers to see and pay exactly the euro price.
+      adaptive_pricing: { enabled: false },
     })
 
     if (!session.url) {

@@ -25,7 +25,7 @@ function UpgradeButton({
   isLoggedIn,
   variant = "default",
 }: {
-  plan: "INDIVIDUAL" | "PROFESSIONAL"
+  plan: "INDIVIDUAL" | "PROFESSIONAL" | "ENTERPRISE"
   billingInterval: BillingInterval
   isLoggedIn: boolean
   variant?: "default" | "secondary"

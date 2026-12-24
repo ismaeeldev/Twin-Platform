@@ -22,11 +22,11 @@ const ACCOUNTS: SeedAccount[] = [
     subscriptionStatus: "NONE",
     currentPeriodEnd: null,
   },
-  // Individual plan — unlimited tasks, 30-day history, NO Eval Dashboard.
+  // Starter plan (INDIVIDUAL in the DB) — unlimited tasks, 30-day history, NO Eval Dashboard.
   {
     email: "individual@twin-platform.co",
     password: "TwinIndividual#2026",
-    name: "Individual Tester",
+    name: "Starter Tester",
     plan: "INDIVIDUAL",
     subscriptionStatus: "ACTIVE",
     currentPeriodEnd: new Date("2099-12-31T00:00:00.000Z"),
@@ -40,7 +40,7 @@ const ACCOUNTS: SeedAccount[] = [
     subscriptionStatus: "ACTIVE",
     currentPeriodEnd: new Date("2099-12-31T00:00:00.000Z"),
   },
-  // Client testing account — every premium feature unlocked. ENTERPRISE +
+  // Business plan (ENTERPRISE in the DB) — every premium feature unlocked. ENTERPRISE +
   // ACTIVE is the top tier: isPaidPlan() => true (unlimited tasks, no demo
   // cap), hasEvalAccess() => true (Eval Dashboard) and unlimited history
   // retention. It has NO Stripe customer/subscription IDs, so no Stripe
@@ -48,7 +48,7 @@ const ACCOUNTS: SeedAccount[] = [
   {
     email: "premium@twin-platform.co",
     password: "TwinPremium#2026",
-    name: "Premium Tester",
+    name: "Business Tester",
     plan: "ENTERPRISE",
     subscriptionStatus: "ACTIVE",
     currentPeriodEnd: new Date("2099-12-31T00:00:00.000Z"),

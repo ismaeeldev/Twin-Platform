@@ -11,34 +11,53 @@ import { loginAs } from "../support/auth"
  * to be TEST-MODE keys (sk_test_...) — never point this at live keys.
  */
 async function fillStripeTestCard(page: Page) {
-  await page.waitForURL(/checkout\.stripe\.com/, { timeout: 20_000 })
+  await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30_000, waitUntil: "commit" })
 
-  // Stripe Checkout may show a link/email step first for new emails; email
-  // is already pre-filled from customer_email/customer, so only the payment
-  // fields need filling here.
-  const cardFrame = page.frameLocator('iframe[title="Secure card number input frame"]')
-  await cardFrame.locator('input[name="cardnumber"]').fill("4242424242424242")
-
-  const expiryFrame = page.frameLocator('iframe[title="Secure expiration date input frame"]')
-  await expiryFrame.locator('input[name="exp-date"]').fill("12/34")
-
-  const cvcFrame = page.frameLocator('iframe[title="Secure CVC input frame"]')
-  await cvcFrame.locator('input[name="cvc"]').fill("123")
-
-  const nameField = page.locator('input[name="billingName"]')
-  if (await nameField.isVisible().catch(() => false)) {
-    await nameField.fill("Playwright Test")
+  // Stripe Checkout renders card inputs inside Stripe-owned iframes whose
+  // number/titles change between releases. Rather than depend on iframe
+  // titles, poll every frame on the page for the input by its placeholder.
+  const field = async (placeholder: RegExp) => {
+    const deadline = Date.now() + 90_000
+    while (Date.now() < deadline) {
+      for (const frame of page.frames()) {
+        const input = frame.getByPlaceholder(placeholder).first()
+        if (await input.isVisible().catch(() => false)) return input
+      }
+      await page.waitForTimeout(500)
+    }
+    throw new Error(`Stripe Checkout field not found: ${placeholder}`)
   }
+
+  await (await field(/card number|1234 1234 1234 1234/i)).fill("4242424242424242")
+  await (await field(/MM ?\/ ?YY/i)).fill("12/34")
+  await (await field(/security code|CVC/i)).fill("123")
+
+  const nameField = await field(/first and last name/i).catch(() => null)
+  if (nameField) await nameField.fill("Playwright Test")
 
   const postalField = page.locator('input[name="postalCode"], input[id="billingPostalCode"]')
   if (await postalField.first().isVisible().catch(() => false)) {
     await postalField.first().fill("94103")
   }
 
-  await page.getByTestId("hosted-payment-submit-button").click()
+  // The submit button can live inside a Stripe frame too — search all frames.
+  const deadline = Date.now() + 30_000
+  while (Date.now() < deadline) {
+    for (const frame of [page.mainFrame(), ...page.frames()]) {
+      const submit = frame.getByTestId("hosted-payment-submit-button").or(frame.getByRole("button", { name: /^(subscribe|pay)/i })).first()
+      if (await submit.isVisible().catch(() => false)) {
+        await submit.click()
+        return
+      }
+    }
+    await page.waitForTimeout(500)
+  }
+  throw new Error("Stripe Checkout submit button not found")
 }
 
 test.describe("Stripe checkout — real test-mode payment flow", () => {
+  // Stripe-hosted Checkout sometimes takes minutes to render its card form.
+  test.describe.configure({ timeout: 180_000, retries: 2 })
   let email: string
   let password: string
 
@@ -52,45 +71,48 @@ test.describe("Stripe checkout — real test-mode payment flow", () => {
     await deleteTestUserByEmail(email)
   })
 
-  test("a signed-in DEMO user can upgrade to Individual (monthly) via a real Stripe test payment", async ({
-    page,
-  }) => {
-    await loginAs(page, email, password)
+  // Every self-serve plan is exercised end to end: real Stripe test payment,
+  // real webhook, real DB update. Card heading names are the CUSTOMER-FACING
+  // names (Starter/Professional/Business); the DB enum values are internal.
+  for (const { heading, dbPlan } of [
+    { heading: "Starter", dbPlan: "INDIVIDUAL" },
+    { heading: "Professional", dbPlan: "PROFESSIONAL" },
+    { heading: "Business", dbPlan: "ENTERPRISE" },
+  ] as const) {
+    test(`a signed-in DEMO user can upgrade to ${heading} (monthly) via a real Stripe test payment`, async ({
+      page,
+    }) => {
+      await loginAs(page, email, password)
 
-    await page.goto("/pricing")
-    await expect(page.getByRole("heading", { name: /choose the plan/i })).toBeVisible()
+      await page.goto("/pricing")
+      await expect(page.getByRole("heading", { name: /choose the plan/i })).toBeVisible()
 
-    // Scope by the card's own h2 name ("Individual" exactly) rather than a
-    // substring match — "text=Individual" also matches the Professional
-    // card's "Everything in Individual" feature bullet, and the shared
-    // "rounded-lg" ancestor class picked up by both cards made the earlier
-    // xpath ambiguous (2 Upgrade buttons resolved instead of 1).
-    const individualCard = page
-      .getByRole("heading", { name: "Individual", exact: true })
-      .locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")
-    await individualCard.getByRole("button", { name: /upgrade/i }).click()
+      // Scope by the card's own h2 name (exact) — a substring match would
+      // also hit other cards' "Everything in ..." feature bullets.
+      const planCard = page
+        .getByRole("heading", { name: heading, exact: true })
+        .locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")
+      await planCard.getByRole("button", { name: /upgrade/i }).click()
 
-    await fillStripeTestCard(page)
+      await fillStripeTestCard(page)
 
-    // Stripe redirects back to this app's success_url after a real charge.
-    await page.waitForURL(/\/billing\/success/, { timeout: 30_000 })
-    await expect(page.getByText(/activating your plan|you.?re all set/i)).toBeVisible()
+      await page.waitForURL(/\/billing\/success/, { timeout: 30_000 })
+      await expect(page.getByText(/activating your plan|you.?re all set/i)).toBeVisible()
 
-    // The success page polls getCurrentPlanStatus() until the webhook lands
-    // — waiting for "You're all set!" here proves the webhook (not just the
-    // redirect) actually updated the database, exactly what this flow's own
-    // code comments call out as the most commonly-missed bug.
-    await expect(page.getByRole("heading", { name: /you.?re all set/i })).toBeVisible({ timeout: 20_000 })
+      // Waiting for "You're all set!" proves the webhook (not just the
+      // redirect) actually updated the database.
+      await expect(page.getByRole("heading", { name: /you.?re all set/i })).toBeVisible({ timeout: 20_000 })
 
-    const updatedUser = await withReconnectRetry(() => testPrisma.user.findUnique({ where: { email } }))
-    expect(updatedUser?.plan).toBe("INDIVIDUAL")
-    expect(updatedUser?.subscriptionStatus).toBe("ACTIVE")
-    expect(updatedUser?.stripeCustomerId).toBeTruthy()
-    expect(updatedUser?.stripeSubscriptionId).toBeTruthy()
+      const updatedUser = await withReconnectRetry(() => testPrisma.user.findUnique({ where: { email } }))
+      expect(updatedUser?.plan).toBe(dbPlan)
+      expect(updatedUser?.subscriptionStatus).toBe("ACTIVE")
+      expect(updatedUser?.stripeCustomerId).toBeTruthy()
+      expect(updatedUser?.stripeSubscriptionId).toBeTruthy()
 
-    await page.goto("/pricing")
-    await expect(individualCard.getByText(/current plan/i)).toBeVisible()
-  })
+      await page.goto("/pricing")
+      await expect(planCard.getByText(/current plan/i)).toBeVisible()
+    })
+  }
 
   test("a logged-out visitor is sent to signup instead of Stripe when clicking Upgrade", async ({ page }) => {
     await page.goto("/pricing")
@@ -103,19 +125,22 @@ test.describe("Stripe checkout — real test-mode payment flow", () => {
     // "/" in a query value here, so the actual URL keeps a literal slash
     // (.../signup?next=/pricing), not %2F.
     await page.waitForURL(/\/signup\?next=\/pricing/)
-    await expect(page.getByRole("heading", { name: /create/i }).or(page.getByText(/create account/i))).toBeVisible()
+    await expect(page.getByRole("heading", { name: /create your account/i })).toBeVisible()
   })
 
   test("monthly/yearly toggle updates displayed price without an extra network round-trip", async ({ page }) => {
     await page.goto("/pricing")
 
-    await expect(page.getByText("$100")).toBeVisible()
-    await expect(page.getByText("$2,500")).toBeVisible()
+    await expect(page.getByText("€19", { exact: true })).toBeVisible()
+    await expect(page.getByText("€49", { exact: true })).toBeVisible()
+    await expect(page.getByText("€99", { exact: true })).toBeVisible()
+    await expect(page.getByText("Enterprise")).toHaveCount(0)
 
     await page.getByRole("tab", { name: "Yearly" }).click()
 
-    await expect(page.getByText("$1,200")).toBeVisible()
-    await expect(page.getByText("$30,000")).toBeVisible()
+    await expect(page.getByText("€228", { exact: true })).toBeVisible()
+    await expect(page.getByText("€588", { exact: true })).toBeVisible()
+    await expect(page.getByText("€1,188", { exact: true })).toBeVisible()
     // Confirmed-with-client behavior: yearly is exactly 12x monthly, so no
     // "save X%" badge should ever render near the toggle.
     await expect(page.getByText(/save \d+%/i)).toHaveCount(0)

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
         const userId = session.client_reference_id ?? session.metadata?.userId
         const plan = session.metadata?.plan
 
-        if (!userId || (plan !== "INDIVIDUAL" && plan !== "PROFESSIONAL")) {
+        if (!userId || (plan !== "INDIVIDUAL" && plan !== "PROFESSIONAL" && plan !== "ENTERPRISE")) {
           // Missing/malformed metadata on a real Stripe-signed event would
           // mean a bug in createCheckoutSession, not a forged request (the
           // signature already passed) — log-worthy, but don't 500 Stripe
