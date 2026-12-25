@@ -114,6 +114,38 @@ test.describe("Stripe checkout — real test-mode payment flow", () => {
     })
   }
 
+  // Yearly billing must hit Stripe with the client's annual prices (10x monthly).
+  for (const { heading, amount } of [
+    { heading: "Starter", amount: "€190.00" },
+    { heading: "Professional", amount: "€490.00" },
+    { heading: "Business", amount: "€990.00" },
+  ] as const) {
+    test(`yearly checkout for ${heading} charges ${amount} per year`, async ({ page }) => {
+      await loginAs(page, email, password)
+      await page.goto("/pricing")
+      await page.getByRole("tab", { name: "Yearly" }).click()
+      const planCard = page
+        .getByRole("heading", { name: heading, exact: true })
+        .locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")
+      await planCard.getByRole("button", { name: /upgrade/i }).click()
+      await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30_000, waitUntil: "commit" })
+
+      // Stripe renders the amount inside its own frames — search all of them.
+      const deadline = Date.now() + 90_000
+      let found = false
+      while (!found && Date.now() < deadline) {
+        for (const frame of page.frames()) {
+          if (await frame.getByText(amount).first().isVisible().catch(() => false)) {
+            found = true
+            break
+          }
+        }
+        if (!found) await page.waitForTimeout(500)
+      }
+      expect(found, `expected ${amount} on the Stripe Checkout page`).toBe(true)
+    })
+  }
+
   test("a logged-out visitor is sent to signup instead of Stripe when clicking Upgrade", async ({ page }) => {
     await page.goto("/pricing")
     const professionalCard = page
@@ -138,11 +170,12 @@ test.describe("Stripe checkout — real test-mode payment flow", () => {
 
     await page.getByRole("tab", { name: "Yearly" }).click()
 
-    await expect(page.getByText("€228", { exact: true })).toBeVisible()
-    await expect(page.getByText("€588", { exact: true })).toBeVisible()
-    await expect(page.getByText("€1,188", { exact: true })).toBeVisible()
-    // Confirmed-with-client behavior: yearly is exactly 12x monthly, so no
-    // "save X%" badge should ever render near the toggle.
-    await expect(page.getByText(/save \d+%/i)).toHaveCount(0)
+    await expect(page.getByText("€190", { exact: true })).toBeVisible()
+    await expect(page.getByText("€490", { exact: true })).toBeVisible()
+    await expect(page.getByText("€990", { exact: true })).toBeVisible()
+    // Client-confirmed yearly savings (yearly = 10x monthly).
+    await expect(page.getByText("Save €38/year")).toBeVisible()
+    await expect(page.getByText("Save €98/year")).toBeVisible()
+    await expect(page.getByText("Save €198/year")).toBeVisible()
   })
 })

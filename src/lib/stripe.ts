@@ -27,8 +27,9 @@ if (process.env.NODE_ENV !== "production") {
  * Maps this app's internal plan+interval identifiers to the Stripe Price
  * IDs configured in .env.local (see StripeSetupGuide.md Section 3).
  * Client-confirmed pricing (Dec 2026, EUR): Starter €19/mo, Professional
- * €49/mo, Business €99/mo. Yearly is exactly 12x monthly (no discount), so
- * there is no "percent off" anywhere — just two flat Price IDs per plan.
+ * €49/mo, Business €99/mo. Yearly is 10x monthly (two months free):
+ * €190 / €490 / €990, saving the customer €38 / €98 / €198 a year. Still just
+ * two flat Price IDs per plan — no coupons or percent-off logic.
  * Internal enum names are unchanged: INDIVIDUAL = "Starter",
  * ENTERPRISE = "Business" (see PLAN_LABELS in lib/billing/plan.ts).
  */

@@ -9,8 +9,8 @@ import type { BillingInterval } from "@/lib/stripe"
 
 /**
  * Client-confirmed pricing (EUR): Starter €19/mo, Professional €49/mo,
- * Business €99/mo — three self-serve plans. Yearly is exactly 12x monthly
- * (€228 / €588 / €1,188), so no "save X%" copy near the toggle. Internal
+ * Business €99/mo — three self-serve plans. Yearly is 10x monthly (two
+ * months free): €190 / €490 / €990, saving €38 / €98 / €198 a year. Internal
  * plan ids: INDIVIDUAL = Starter, ENTERPRISE = Business.
  */
 function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; currentPlan?: string }) {
@@ -57,8 +57,9 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
         <PricingCard
           name="Starter"
           description="For a single reviewer getting started with AI-assisted drafting."
-          price={interval === "monthly" ? "€19" : "€228"}
+          price={interval === "monthly" ? "€19" : "€190"}
           period={interval === "monthly" ? "/month" : "/year"}
+          savings={interval === "yearly" ? "€38" : undefined}
           features={[
             "Unlimited task creation",
             "Full decision audit trail",
@@ -81,8 +82,9 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
         <PricingCard
           name="Professional"
           description="For teams that need deeper history and reporting."
-          price={interval === "monthly" ? "€49" : "€588"}
+          price={interval === "monthly" ? "€49" : "€490"}
           period={interval === "monthly" ? "/month" : "/year"}
+          savings={interval === "yearly" ? "€98" : undefined}
           features={[
             "Everything in Starter",
             "Full, unlimited history",
@@ -101,8 +103,9 @@ function PricingCards({ isLoggedIn, currentPlan }: { isLoggedIn: boolean; curren
         <PricingCard
           name="Business"
           description="For growing organisations that want the full product and hands-on onboarding."
-          price={interval === "monthly" ? "€99" : "€1,188"}
+          price={interval === "monthly" ? "€99" : "€990"}
           period={interval === "monthly" ? "/month" : "/year"}
+          savings={interval === "yearly" ? "€198" : undefined}
           features={["Everything in Professional", "Dedicated onboarding", "Direct line to our team"]}
         >
           {currentPlan === "ENTERPRISE" ? (
@@ -146,6 +149,7 @@ function PricingCard({
   description,
   price,
   period,
+  savings,
   features,
   highlighted,
   children,
@@ -154,6 +158,7 @@ function PricingCard({
   description: string
   price: string
   period?: string
+  savings?: string
   features: string[]
   highlighted?: boolean
   children: React.ReactNode
@@ -173,6 +178,11 @@ function PricingCard({
       <div className="flex items-baseline gap-1">
         <span className="text-h1 text-text-primary">{price}</span>
         {period && <span className="text-meta text-text-secondary">{period}</span>}
+        {savings && (
+          <span className="ml-2 rounded-full bg-status-approved-bg px-2 py-0.5 text-micro font-medium text-status-approved">
+            Save {savings}/year
+          </span>
+        )}
       </div>
 
       <ul className="flex flex-1 flex-col gap-3">
